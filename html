@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pocket Option — Аналітика та Депозит</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #070c14;
+      --card: #0f1726;
+      --card-2: #162136;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f7fc;
+      --muted: #8a9cb6;
+      --blue: #1d63ed;
+      --blue-2: #3b82f6;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13294b 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      background: linear-gradient(135deg, rgba(29, 99, 237, 0.25), rgba(22, 163, 74, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(29, 99, 237, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0; font-size: 19px; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .ask-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: linear-gradient(90deg, var(--blue), var(--blue-2));
+      color: #fff;
+      border-color: transparent;
+    }
+    .panel { display: none; flex-direction: column; gap: 12px; }
+    .panel.active { display: flex; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .need-banner {
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid rgba(234, 179, 8, 0.3);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .need-banner.max-ok {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    select, input {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(90deg, var(--blue), var(--blue-2)); color: #fff; }
+    .btn-green { background: linear-gradient(90deg, var(--green), #22c55e); color: #fff; text-decoration: none; display: block; text-align: center; }
+    .signal-box {
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+    }
+    .signal-call { border-color: rgba(34, 197, 94, 0.45); background: rgba(22, 163, 74, 0.14); }
+    .signal-put { border-color: rgba(239, 68, 68, 0.45); background: rgba(220, 38, 38, 0.14); }
+    .sig-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sig-dir { font-size: 18px; font-weight: 800; }
+    .sig-pct { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    canvas {
+      width: 100%;
+      height: 150px;
+      background: #0b1220;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .m-item { background: var(--card-2); border-radius: 12px; padding: 10px 12px; border: 1px solid var(--border); }
+    .m-label { font-size: 11px; color: var(--muted); }
+    .m-val { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .rules-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="tag">Pocket Option</div>
+        <h1>Аналітика та Рівні</h1>
+        <div id="tierHeader" class="sub">Депозит: $0 · Рівень: Не відкрито</div>
+      </div>
+      <a id="askLink" class="ask-btn" href="https://t.me/barbosik127" target="_blank" rel="noopener">💬 Запитання</a>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="signals">📊 Сигнали</button>
+      <button class="tab" data-tab="deposit">💳 Депозит</button>
+      <button class="tab" data-tab="rules">📜 Правила</button>
+    </div>
+
+    <!-- ВКЛАДКА СИГНАЛІВ -->
+    <section id="tab-signals" class="panel active">
+      <div id="needBanner" class="need-banner"></div>
+
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label for="pairSelect">Пара Pocket Option</label>
+            <select id="pairSelect">
+              <optgroup label="OTC Пари">
+                <option value="EURUSD OTC" selected>EURUSD OTC</option>
+                <option value="GBPUSD OTC">GBPUSD OTC</option>
+                <option value="USDJPY OTC">USDJPY OTC</option>
+                <option value="AUDUSD OTC">AUDUSD OTC</option>
+                <option value="USDCAD OTC">USDCAD OTC</option>
+                <option value="EURJPY OTC">EURJPY OTC</option>
+                <option value="GBPJPY OTC">GBPJPY OTC</option>
+                <option value="BTCUSD OTC">BTCUSD OTC</option>
+                <option value="ETHUSD OTC">ETHUSD OTC</option>
+                <option value="SOLUSD OTC">SOLUSD OTC</option>
+              </optgroup>
+              <optgroup label="Стандартні пари PO">
+                <option value="EURUSD">EURUSD</option>
+                <option value="GBPUSD">GBPUSD</option>
+                <option value="USDJPY">USDJPY</option>
+                <option value="BTCUSD">BTCUSD</option>
+                <option value="ETHUSD">ETHUSD</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label for="tfSelect">Таймфрейм</label>
+            <select id="tfSelect"></select>
+          </div>
+        </div>
+        <button id="analyzeBtn" class="btn btn-primary">🔄 Оновити аналіз</button>
+      </div>
+
+      <div id="signalBox" class="signal-box">
+        <div class="sig-top">
+          <div id="sigDir" class="sig-dir">Завантаження…</div>
+          <div id="sigPct" class="sig-pct">—</div>
+        </div>
+        <div id="sigDesc" class="sub"></div>
+      </div>
+
+      <div class="card">
+        <canvas id="chartCanvas" width="480" height="150"></canvas>
+        <div class="metrics">
+          <div class="m-item"><div class="m-label">Поточна ціна</div><div id="mPrice" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">RSI (14)</div><div id="mRsi" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">Тренд EMA 10/50</div><div id="mTrend" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">Сила імпульсу</div><div id="mPower" class="m-val">—</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА ДЕПОЗИТУ ТА РЕЄСТРАЦІЇ -->
+    <section id="tab-deposit" class="panel">
+      <div id="regCard" class="card">
+        <div class="sub" style="margin-top:0">Крок 1. Створіть акаунт Pocket Option за посиланням:</div>
+        <a id="refLink" class="btn btn-green" href="https://pocket-friends.co/r/qpwwxiehfk" target="_blank" rel="noopener">
+          🚀 Зареєструватися на Pocket Option
+        </a>
+      </div>
+
+      <form id="depForm" class="card">
+        <div>
+          <label for="poIdInput">Ваш Pocket Option ID</label>
+          <input id="poIdInput" type="text" inputmode="numeric" pattern="[0-9]{4,15}" placeholder="Наприклад: 84920173" />
+        </div>
+        <div>
+          <label for="depAmountInput">Сума поповнення на акаунті ($)</label>
+          <input id="depAmountInput" type="number" min="0" step="1" placeholder="Наприклад: 30, 100 або 300" required />
+        </div>
+        <button type="submit" class="btn btn-primary">✅ Оновити суму та розрахувати залишок</button>
+        <div id="depCalcInfo" class="hint"></div>
+      </form>
+    </section>
+
+    <!-- ВКЛАДКА ПРАВИЛ -->
+    <section id="tab-rules" class="panel">
+      <div class="card">
+        <strong>📜 Правила користування</strong>
+        <ol class="rules-list">
+          <li><strong>Мінімальний ($30):</strong> 1 год, 30 хв, 10 хв.</li>
+          <li><strong>Середній ($100):</strong> 5 хв, 3 хв, 1 хв.</li>
+          <li><strong>Максимальний ($300):</strong> 30 с, 15 с, 5 с, 3 с.</li>
+          <li>Після оновлення суми поповнення застосунок одразу показує, скільки ще потрібно докинути до наступного рівня.</li>
+          <li>Якщо виникло запитання — напишіть напряму в Telegram.</li>
+        </ol>
+        <a id="rulesAskLink" class="btn btn-primary" style="text-align:center;text-decoration:none" href="https://t.me/barbosik127" target="_blank" rel="noopener">
+          💬 Задати запитання (@barbosik127)
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const refUrl = params.get("ref");
+    const supportUrl = params.get("support");
+    const isOwner = params.get("owner") === "1";
+    const initPoId = params.get("po_id") || "";
+    let currentDeposit = Math.max(0, Number(params.get("deposit") || 0));
+
+    if (refUrl) document.getElementById("refLink").href = refUrl;
+    if (supportUrl) {
+      document.getElementById("askLink").href = supportUrl;
+      document.getElementById("rulesAskLink").href = supportUrl;
+    }
+    if (initPoId) document.getElementById("poIdInput").value = initPoId;
+    document.getElementById("depAmountInput").value = String(currentDeposit);
+    if (isOwner) document.getElementById("regCard").classList.add("hidden");
+
+    const ALL_TFS = [
+      { val: "1h", text: "1 година (1h)", minDep: 30 },
+      { val: "30m", text: "30 хв (30m)", minDep: 30 },
+      { val: "10m", text: "10 хв (10m)", minDep: 30 },
+      { val: "5m", text: "5 хв (5m)", minDep: 100 },
+      { val: "3m", text: "3 хв (3m)", minDep: 100 },
+      { val: "1m", text: "1 хв (1m)", minDep: 100 },
+      { val: "30s", text: "30 с (30s)", minDep: 300 },
+      { val: "15s", text: "15 с (15s)", minDep: 300 },
+      { val: "5s", text: "5 с (5s)", minDep: 300 },
+      { val: "3s", text: "3 с (3s)", minDep: 300 }
+    ];
+
+    function evalDeposit(dep) {
+      if (dep >= 300) {
+        return { levelName: "Максимальний ($300+)", needMore: 0, nextName: null, isMax: true };
+      }
+      if (dep >= 100) {
+        return { levelName: "Середній ($100+)", needMore: +(300 - dep).toFixed(2), nextName: "Максимальний ($300)", isMax: false };
+      }
+      if (dep >= 30) {
+        return { levelName: "Мінімальний ($30+)", needMore: +(100 - dep).toFixed(2), nextName: "Середній ($100)", isMax: false };
+      }
+      return { levelName: "Не відкрито (<$30)", needMore: +(30 - dep).toFixed(2), nextName: "Мінімальний ($30)", isMax: false };
+    }
+
+    function refreshDepositUI() {
+      const info = evalDeposit(currentDeposit);
+      document.getElementById("tierHeader").textContent = `Депозит: $${currentDeposit} · ${info.levelName}`;
+
+      const banner = document.getElementById("needBanner");
+      if (info.isMax) {
+        banner.className = "need-banner max-ok";
+        banner.textContent = `✅ Відкрито Максимальний рівень ($300+). Усі таймфрейми доступні.`;
+      } else {
+        banner.className = "need-banner";
+        banner.textContent = `💡 Поточний депозит: $${currentDeposit}. До рівня «${info.nextName}» потрібно докинути ще $${info.needMore}.`;
+      }
+
+      document.getElementById("depCalcInfo").textContent = info.isMax
+        ? "Максимальний рівень активовано."
+        : `До рівня «${info.nextName}» потрібно докинути ще $${info.needMore}.`;
+
+      const tfSelect = document.getElementById("tfSelect");
+      const prevVal = tfSelect.value;
+      tfSelect.innerHTML = "";
+      ALL_TFS.forEach(item => {
+        const unlocked = currentDeposit >= item.minDep;
+        const opt = document.createElement("option");
+        opt.value = item.val;
+        opt.disabled = !unlocked;
+        opt.textContent = unlocked
+          ? item.text
+          : `${item.text} — 🔒 потрібно $${item.minDep}`;
+        tfSelect.appendChild(opt);
+      });
+
+      const firstEnabled = Array.from(tfSelect.options).find(o => !o.disabled);
+      if (prevVal && Array.from(tfSelect.options).some(o => o.value === prevVal && !o.disabled)) {
+        tfSelect.value = prevVal;
+      } else if (firstEnabled) {
+        tfSelect.value = firstEnabled.value;
+      }
+
+      runAnalysis();
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function seedFromStr(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function basePriceFor(pair) {
+      if (pair.includes("BTC")) return 96500;
+      if (pair.includes("ETH")) return 3420;
+      if (pair.includes("SOL")) return 215;
+      if (pair.includes("USDJPY")) return 154.2;
+      if (pair.includes("EURJPY")) return 167.3;
+      if (pair.includes("GBPJPY")) return 196.4;
+      if (pair.includes("GBPUSD")) return 1.274;
+      if (pair.includes("AUDUSD")) return 0.658;
+      if (pair.includes("USDCAD")) return 1.389;
+      return 1.085;
+    }
+
+    function calcEma(arr, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = arr[0];
+      for (let i = 0; i < arr.length; i++) {
+        prev = i === 0 ? arr[0] : arr[i] * k + prev * (1 - k);
+        out.push(prev);
+      }
+      return out;
+    }
+
+    function calcRsi(arr, period = 14) {
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period && i < arr.length; i++) {
+        const d = arr[i] - arr[i - 1];
+        if (d > 0) gains += d; else losses -= d;
+      }
+      let ag = gains / period, al = losses / period;
+      for (let i = period + 1; i < arr.length; i++) {
+        const d = arr[i] - arr[i - 1];
+        ag = (ag * (period - 1) + Math.max(d, 0)) / period;
+        al = (al * (period - 1) + Math.max(-d, 0)) / period;
+      }
+      if (al === 0) return 75;
+      return 100 - 100 / (1 + ag / al);
+    }
+
+    function fmtPrice(p) {
+      if (p >= 1000) return p.toFixed(2);
+      if (p >= 10) return p.toFixed(3);
+      return p.toFixed(5);
+    }
+
+    function drawChart(closes, isCall) {
+      const canvas = document.getElementById("chartCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const minV = Math.min(...closes);
+      const maxV = Math.max(...closes);
+      const span = (maxV - minV) || 1;
+      const pad = 16;
+
+      ctx.strokeStyle = isCall ? "#22c55e" : "#ef4444";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      closes.forEach((v, idx) => {
+        const x = pad + (idx / (closes.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function runAnalysis() {
+      const pair = document.getElementById("pairSelect").value;
+      const tfSelect = document.getElementById("tfSelect");
+      const tf = tfSelect.value;
+
+      if (!tf) {
+        document.getElementById("sigDir").textContent = "🔒 Рівень не відкрито";
+        document.getElementById("sigPct").textContent = "$0";
+        document.getElementById("sigDesc").textContent = "Поповніть акаунт від $30 у вкладці «Депозит», щоб відкрити аналітику.";
+        return;
+      }
+
+      const bucket = Math.floor(Date.now() / 5000);
+      const rng = mulberry32(seedFromStr(pair + "|" + tf + "|" + Math.floor(bucket / 12)));
+      const base = basePriceFor(pair);
+      const step = base * (base > 50 ? 0.0008 : 0.00035);
+
+      let cur = base;
+      const closes = [];
+      for (let i = 0; i < 65; i++) {
+        const wave = Math.sin((bucket + i) / 7) * step * 1.3;
+        cur = Math.max(base * 0.5, cur + (rng() - 0.495) * step * 2 + wave * 0.25);
+        closes.push(cur);
+      }
+
+      const emaFast = calcEma(closes, 10);
+      const emaSlow = calcEma(closes, 50);
+      const rsi = calcRsi(closes, 14);
+      const last = closes[closes.length - 1];
+      const fLast = emaFast[emaFast.length - 1];
+      const sLast = emaSlow[emaSlow.length - 1];
+
+      let score = 0;
+      if (rsi < 35) score += 0.35;
+      else if (rsi > 65) score -= 0.35;
+      else score += ((50 - rsi) / 50) * 0.25;
+      score += fLast >= sLast ? 0.3 : -0.3;
+      score += ((last - closes[closes.length - 4]) / (step || 1)) * 0.12;
+      score = Math.max(-0.95, Math.min(0.95, score));
+
+      const isCall = score >= 0;
+      const pct = Math.min(92, Math.max(54, Math.round(55 + Math.abs(score) * 32)));
+
+      const box = document.getElementById("signalBox");
+      box.className = "signal-box " + (isCall ? "signal-call" : "signal-put");
+      document.getElementById("sigDir").textContent = isCall ? "⬆️ CALL (ВГОРУ)" : "⬇️ PUT (ВНИЗ)";
+      document.getElementById("sigPct").textContent = pct + "%";
+      document.getElementById("sigDesc").textContent = `${pair} · Таймфрейм ${tf}`;
+
+      document.getElementById("mPrice").textContent = fmtPrice(last);
+      document.getElementById("mRsi").textContent = rsi.toFixed(1);
+      document.getElementById("mTrend").textContent = fLast >= sLast ? "Висхідний ⬆️" : "Низхідний ⬇️";
+      document.getElementById("mPower").textContent = Math.round(Math.abs(score) * 100) + "%";
+
+      drawChart(closes, isCall);
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", runAnalysis);
+    document.getElementById("pairSelect").addEventListener("change", runAnalysis);
+    document.getElementById("tfSelect").addEventListener("change", runAnalysis);
+
+    document.getElementById("depForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const poId = document.getElementById("poIdInput").value.trim();
+      const depVal = Math.max(0, Number(document.getElementById("depAmountInput").value || 0));
+
+      if (poId && !/^\d{4,15}$/.test(poId)) {
+        document.getElementById("depCalcInfo").textContent = "PO ID має містити лише цифри (від 4 цифр).";
+        return;
+      }
+
+      currentDeposit = depVal;
+      refreshDepositUI();
+
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify({
+          action: "update_deposit",
+          po_id: poId,
+          deposit_usd: currentDeposit
+        }));
+      }
+    });
+
+    refreshDepositUI();
+  </script>
+</body>
+</html>
